@@ -1238,6 +1238,16 @@ runs:
 
         patch -p1 --forward < "$KERNEL_PATCHES_FOLDER/common/hide_adb_jdwp_sockets.patch"
 
+        # Optional SUSFS v2.4.0 overlay; enable via op_config_json.
+        if [ "${{ env.OP_KSU_SUSFS_HIDE_DIRTY_SEPOLICY_MARKS }}" = "true" ] && [ "$susfs_version" = "v2.4.0" ]; then
+          echo "Applying optional DirtySepolicy-marks overlay"
+          if grep -Fq "susfs_security_compute_av_user(ssid, tsid, tclass, &avd);" security/selinux/selinuxfs.c; then
+            patch -p1 --forward --batch < "$GITHUB_WORKSPACE/scripts/susfs/hide_dirty_sepolicy_marks_no_state.patch"
+          else
+            patch -p1 --forward --batch < "$GITHUB_WORKSPACE/scripts/susfs/hide_dirty_sepolicy_marks.patch"
+          fi
+        fi
+
         echo "✅ SUSFS patches applied"
         
         echo "Add SUSFS Configuration Settings"
