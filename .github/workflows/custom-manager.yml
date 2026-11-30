@@ -6,6 +6,7 @@ permissions:
 jobs:
   manager:
     runs-on: ubuntu-latest
+    environment: CUSTOM_MANAGER_KEYSTORE
     steps:
       - uses: actions/checkout@v6
         with:
