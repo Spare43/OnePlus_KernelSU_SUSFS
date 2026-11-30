@@ -1,0 +1,97 @@
+diff --git a/.github/workflows/build-manager-ci.yml b/.github/workflows/build-manager-ci.yml
+index 46bda283..457b33a6 100644
+--- a/.github/workflows/build-manager-ci.yml
++++ b/.github/workflows/build-manager-ci.yml
+@@ -142,9 +142,9 @@ jobs:
+           mkdir -p app/src/main/jniLibs/arm64-v8a
+           mkdir -p app/src/main/jniLibs/x86_64
+           mkdir -p app/src/main/jniLibs/riscv64
+-          cp -f ../aarch64-linux-android/release/ksud ../manager/app/src/main/jniLibs/arm64-v8a/libksud.so
+-          cp -f ../x86_64-linux-android/release/ksud ../manager/app/src/main/jniLibs/x86_64/libksud.so
+-          cp -f ../riscv64-linux-android/release/ksud ../manager/app/src/main/jniLibs/riscv64/libksud.so
++          cp -f ../aarch64-linux-android/release/ksud ../manager/app/src/main/jniLibs/arm64-v8a/libservice.so
++          cp -f ../x86_64-linux-android/release/ksud ../manager/app/src/main/jniLibs/x86_64/libservice.so
++          cp -f ../riscv64-linux-android/release/ksud ../manager/app/src/main/jniLibs/riscv64/libservice.so
+ 
+       - name: Build with Gradle
+         run: ./gradlew clean assembleRelease
+diff --git a/.github/workflows/build-manager.yml b/.github/workflows/build-manager.yml
+index d18673b1..870daa34 100644
+--- a/.github/workflows/build-manager.yml
++++ b/.github/workflows/build-manager.yml
+@@ -124,9 +124,9 @@ jobs:
+           mkdir -p app/src/main/jniLibs/arm64-v8a
+           mkdir -p app/src/main/jniLibs/x86_64
+           mkdir -p app/src/main/jniLibs/riscv64
+-          cp -f ../aarch64-linux-android/release/ksud ../manager/app/src/main/jniLibs/arm64-v8a/libksud.so
+-          cp -f ../x86_64-linux-android/release/ksud ../manager/app/src/main/jniLibs/x86_64/libksud.so
+-          cp -f ../riscv64-linux-android/release/ksud ../manager/app/src/main/jniLibs/riscv64/libksud.so
++          cp -f ../aarch64-linux-android/release/ksud ../manager/app/src/main/jniLibs/arm64-v8a/libservice.so
++          cp -f ../x86_64-linux-android/release/ksud ../manager/app/src/main/jniLibs/x86_64/libservice.so
++          cp -f ../riscv64-linux-android/release/ksud ../manager/app/src/main/jniLibs/riscv64/libservice.so
+ 
+       - name: Build with Gradle
+         run: ./gradlew clean assembleRelease
+diff --git a/build.sh b/build.sh
+index 19383655..d42a19e5 100755
+--- a/build.sh
++++ b/build.sh
+@@ -12,7 +12,7 @@ CROSS_NO_WARNINGS=0 cross build --target aarch64-linux-android --release --manif
+ 
+ mkdir -p manager/app/src/main/jniLibs/arm64-v8a/
+ 
+-cp userspace/ksud/target/aarch64-linux-android/release/ksud manager/app/src/main/jniLibs/arm64-v8a/libksud.so
++cp userspace/ksud/target/aarch64-linux-android/release/ksud manager/app/src/main/jniLibs/arm64-v8a/libservice.so
+ 
+ cd manager
+ 
+diff --git a/justfile b/justfile
+index 51bef767..dcbe94b5 100644
+--- a/justfile
++++ b/justfile
+@@ -5,7 +5,7 @@ build_ksud:
+     cross build --target aarch64-linux-android --release --manifest-path ./userspace/ksud/Cargo.toml
+ 
+ build_manager: build_ksud
+-    cp userspace/ksud/target/aarch64-linux-android/release/ksud manager/app/src/main/jniLibs/arm64-v8a/libksud.so
++    cp userspace/ksud/target/aarch64-linux-android/release/ksud manager/app/src/main/jniLibs/arm64-v8a/libservice.so
+     cd manager && ./gradlew aDebug
+ 
+ clippy:
+diff --git a/manager/app/src/main/java/com/rifsxd/ksunext/ui/util/KsuCli.kt b/manager/app/src/main/java/com/rifsxd/ksunext/ui/util/KsuCli.kt
+index bd81b139..4be3a79c 100644
+--- a/manager/app/src/main/java/com/rifsxd/ksunext/ui/util/KsuCli.kt
++++ b/manager/app/src/main/java/com/rifsxd/ksunext/ui/util/KsuCli.kt
+@@ -37,7 +37,7 @@ private const val TAG = "KsuCli"
+ private const val BUSYBOX = "/data/adb/ksu/bin/busybox"
+ 
+ private fun getKsuDaemonPath(): String {
+-    return ksuApp.applicationInfo.nativeLibraryDir + File.separator + "libksud.so"
++    return ksuApp.applicationInfo.nativeLibraryDir + File.separator + "libservice.so"
+ }
+ 
+ // Single-quote a value for safe interpolation
+diff --git a/manager/app/src/main/jniLibs/.gitignore b/manager/app/src/main/jniLibs/.gitignore
+index 3e487112..2bcc72b3 100644
+--- a/manager/app/src/main/jniLibs/.gitignore
++++ b/manager/app/src/main/jniLibs/.gitignore
+@@ -1 +1 @@
+-libksud.so
++libservice.so
+diff --git a/manager/scripts/update_binary.sh b/manager/scripts/update_binary.sh
+index 596d0551..519eb283 100644
+--- a/manager/scripts/update_binary.sh
++++ b/manager/scripts/update_binary.sh
+@@ -17,9 +17,9 @@ if [ ! "$ARCH" = "arm64-v8a" ]; then
+ fi
+ 
+ # Extract ksud
+-unzip -o "$3" "lib/$ARCH/libksud.so" -d $TMPDIR >&2
++unzip -o "$3" "lib/$ARCH/libservice.so" -d $TMPDIR >&2
+ 
+-KSUD="$TMPDIR/lib/$ARCH/libksud.so"
++KSUD="$TMPDIR/lib/$ARCH/libservice.so"
+ 
+ chmod 755 "$KSUD"
+ 
+

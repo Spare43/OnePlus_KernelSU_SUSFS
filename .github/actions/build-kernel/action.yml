@@ -956,6 +956,20 @@ runs:
         cd ..
         KSU_COMMIT_SHA=$(git rev-parse HEAD)
         echo "KSU_COMMIT_SHA=$KSU_COMMIT_SHA" >> $GITHUB_ENV
+
+        if [ "${{ env.OP_CUSTOM_MANAGER }}" = "true" ]; then
+          if [ "$KSU_COMMIT_SHA" != "aa235b99574b5b349cdb4980bcb98fd58e6abb28" ]; then
+            echo "::error::The custom manager requires KernelSU Next commit aa235b99574b5b349cdb4980bcb98fd58e6abb28"
+            exit 1
+          fi
+          cert="$GITHUB_WORKSPACE/scripts/custom-manager/certificate.pem"
+          openssl x509 -in "$cert" -outform DER > "$RUNNER_TEMP/custom-manager-cert.der"
+          cert_size=$(wc -c < "$RUNNER_TEMP/custom-manager-cert.der" | tr -d ' ')
+          test "$cert_size" -le 1024
+          cert_hash=$(sha256sum "$RUNNER_TEMP/custom-manager-cert.der" | cut -d' ' -f1)
+          echo "KSU_NEXT_MANAGER_SIZE=$cert_size" >> "$GITHUB_ENV"
+          echo "KSU_NEXT_MANAGER_HASH=$cert_hash" >> "$GITHUB_ENV"
+        fi
         
         
         echo "Add KSUN Configuration Settings"
