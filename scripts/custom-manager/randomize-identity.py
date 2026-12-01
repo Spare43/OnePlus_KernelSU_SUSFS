@@ -37,11 +37,29 @@ for old, new in names.items():
         raise SystemExit(f"Expected one source file for {old}, found {len(files)}")
     files[0].rename(files[0].with_name(new + files[0].suffix))
 
+home_files = list((app / "src/main/java").rglob("Home.kt"))
+if len(home_files) != 1:
+    raise SystemExit("Expected exactly one Home.kt")
+home = home_files[0]
+home_text = home.read_text(encoding="utf-8")
+github_url = '    val githubIssueUrl = stringResource(R.string.issue_report_github_link)\n'
+github_button = '''                IconButton(onClick = { uriHandler.openUri(githubIssueUrl) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_github),
+                        contentDescription = stringResource(R.string.issue_report_github),
+                    )
+                }
+'''
+if home_text.count(github_url) != 1 or home_text.count(github_button) != 1:
+    raise SystemExit("GitHub issue button did not match expected source")
+home.write_text(home_text.replace(github_url, "").replace(github_button, ""), encoding="utf-8")
+
 brand = re.compile(r"\b(?:kernel[\s_-]*su(?:[\s_-]*next)?|ksun|ksu)\b", re.IGNORECASE)
 urls = re.compile(r"https?://[^\s<>\"']+")
 strings = re.compile(r"(<string\b[^>]*>)(.*?)(</string>)", re.DOTALL)
 for path in (app / "src/main/res").glob("values*/strings.xml"):
-    data = path.read_text(encoding="utf-8")
+    original = path.read_text(encoding="utf-8")
+    data = re.sub(r'\s*<string name="issue_report_github_link">.*?</string>', '', original)
     def replace_string(match):
         value = match.group(2)
         pieces = urls.split(value)
@@ -51,7 +69,7 @@ for path in (app / "src/main/res").glob("values*/strings.xml"):
             result += link + brand.sub(label, piece)
         return match.group(1) + result + match.group(3)
     updated = strings.sub(replace_string, data)
-    if updated != data:
+    if updated != original:
         path.write_text(updated, encoding="utf-8")
 
 manifest = (app / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
