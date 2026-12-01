@@ -21,6 +21,9 @@ jobs:
           path: source
       - name: Apply manager payload rename
         run: git -C source apply "$GITHUB_WORKSPACE/build-config/scripts/custom-manager/manager.patch"
+      - name: Spoof manager package
+        working-directory: source/manager
+        run: bash ./spoof
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -77,13 +80,16 @@ jobs:
           set -euo pipefail
           apk=$(find source/manager/app/build/outputs/apk/release -name '*.apk' -print -quit)
           test -n "$apk"
+          package=$("$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          [[ "$package" =~ ^[a-z]{6}\.[a-z]{6}\.[a-z]{6}$ ]]
+          echo "Verified spoofed manager package: $package"
           unzip -l "$apk" | grep -F 'lib/arm64-v8a/libservice.so'
           expected=$(openssl x509 -in build-config/scripts/custom-manager/certificate.pem -outform DER | sha256sum | cut -d' ' -f1)
           actual=$("$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "$actual" = "$expected"
       - uses: actions/upload-artifact@v7
         with:
-          name: custom-manager-arm64
+          name: custom-manager-spoofed-arm64
           path: source/manager/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
