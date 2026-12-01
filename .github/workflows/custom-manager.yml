@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - .github/workflows/custom-manager.yml
+      - scripts/custom-manager/randomize-identity.py
 permissions:
   contents: read
 jobs:
@@ -27,6 +28,8 @@ jobs:
       - name: Spoof manager package
         working-directory: source/manager
         run: bash ./spoof
+      - name: Randomize manager identity
+        run: python3 build-config/scripts/custom-manager/randomize-identity.py source/manager
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -86,6 +89,11 @@ jobs:
           package=$("$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           [[ "$package" =~ ^[a-z]{6}\.[a-z]{6}\.[a-z]{6}$ ]]
           echo "Verified spoofed manager package: $package"
+          badging=$("$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk")
+          grep -Eq "application-label:'App[a-z]{12}'" <<< "$badging"
+          grep -Eq "launchable-activity: name='${package}\.ui\.L[a-z]{12}'" <<< "$badging"
+          manifest=$("$ANDROID_HOME/build-tools/36.1.0/aapt" dump xmltree "$apk" AndroidManifest.xml)
+          grep -Eq 'android:name.*\.A[a-z]{12}' <<< "$manifest"
           unzip -l "$apk" | grep -F 'lib/arm64-v8a/libservice.so'
           expected=$(openssl x509 -in build-config/scripts/custom-manager/certificate.pem -outform DER | sha256sum | cut -d' ' -f1)
           actual=$("$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')

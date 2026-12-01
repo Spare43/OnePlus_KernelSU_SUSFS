@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Randomize manager class names and its Android launcher label."""
+import secrets
+import string
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+app = root / "app"
+
+def random_name(prefix):
+    return prefix + "".join(secrets.choice(string.ascii_lowercase) for _ in range(12))
+
+app_class = random_name("A")
+activity_class = random_name("L")
+label = random_name("App")
+names = {"KernelSUApplication": app_class, "MainActivity": activity_class}
+
+for path in app.rglob("*"):
+    if not path.is_file() or path.suffix not in {".kt", ".java", ".xml", ".pro", ".cpp", ".h"}:
+        continue
+    data = path.read_text(encoding="utf-8")
+    updated = data
+    for old, new in names.items():
+        updated = updated.replace(old, new)
+    if path.name == "AndroidManifest.xml":
+        updated = updated.replace('android:label="@string/app_name"', f'android:label="{label}"')
+    if updated != data:
+        path.write_text(updated, encoding="utf-8")
+
+for old, new in names.items():
+    files = list(app.rglob(old + ".kt")) + list(app.rglob(old + ".java"))
+    if len(files) != 1:
+        raise SystemExit(f"Expected one source file for {old}, found {len(files)}")
+    files[0].rename(files[0].with_name(new + files[0].suffix))
+
+manifest = (app / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+assert f'android:name=".{app_class}"' in manifest
+assert f'android:name=".ui.{activity_class}"' in manifest
+assert f'android:label="{label}"' in manifest
+print(f"Randomized application class: {app_class}")
+print(f"Randomized launcher class: {activity_class}")
+print(f"Randomized launcher label: {label}")
