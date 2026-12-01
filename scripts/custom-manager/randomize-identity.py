@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Randomize manager class names and its Android launcher label."""
 import secrets
+import shutil
 import string
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ for path in app.rglob("*"):
         updated = updated.replace(old, new)
     if path.name == "AndroidManifest.xml":
         updated = updated.replace('android:label="@string/app_name"', f'android:label="{label}"')
+        updated = updated.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/custom_launcher"')
     if updated != data:
         path.write_text(updated, encoding="utf-8")
 
@@ -35,9 +37,13 @@ for old, new in names.items():
     files[0].rename(files[0].with_name(new + files[0].suffix))
 
 manifest = (app / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+icon = app / "src/main/res/drawable/custom_launcher.xml"
+icon.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(Path(__file__).with_name("launcher-icon.xml"), icon)
 assert f'android:name=".{app_class}"' in manifest
 assert f'android:name=".ui.{activity_class}"' in manifest
 assert f'android:label="{label}"' in manifest
+assert 'android:icon="@drawable/custom_launcher"' in manifest
 print(f"Randomized application class: {app_class}")
 print(f"Randomized launcher class: {activity_class}")
 print(f"Randomized launcher label: {label}")

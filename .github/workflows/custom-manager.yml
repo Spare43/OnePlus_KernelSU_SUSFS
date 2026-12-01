@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/custom-manager.yml
       - scripts/custom-manager/randomize-identity.py
+      - scripts/custom-manager/launcher-icon.xml
 permissions:
   contents: read
 jobs:
