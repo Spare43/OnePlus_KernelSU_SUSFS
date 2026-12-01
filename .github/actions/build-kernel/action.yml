@@ -2115,6 +2115,20 @@ runs:
         else
           make LD="$COMMON_KERNEL_FOLDER/ld-wrapper" HOSTLD="$COMMON_KERNEL_FOLDER/ld-wrapper" -j"$(nproc --all)" O="$OUT" KCFLAGS="$KCFLAGS" KCPPFLAGS="$KCPPFLAGS" CONFIG_FAKE_DISABLE="$CONFIG_FAKE_DISABLE" Image 2>&1 | tee build.log
         fi
+
+        if [ "${OP_CUSTOM_MANAGER:-false}" = "true" ]; then
+          : "${KSU_NEXT_MANAGER_HASH:?Missing custom manager certificate hash}"
+          : "${KSU_NEXT_MANAGER_SIZE:?Missing custom manager certificate size}"
+          grep -aFq -- "KernelSU-Next Manager signature hash: $KSU_NEXT_MANAGER_HASH" build.log || {
+            echo "::error::Kernel build did not report the custom manager certificate hash"
+            exit 1
+          }
+          grep -aFq -- "KernelSU-Next Manager signature size: $KSU_NEXT_MANAGER_SIZE" build.log || {
+            echo "::error::Kernel build did not report the custom manager certificate size"
+            exit 1
+          }
+          echo "Verified kernel manager certificate hash and size."
+        fi
         
         BUILD_END=$(date +%s)
         BUILD_TIME=$((BUILD_END - BUILD_START))
