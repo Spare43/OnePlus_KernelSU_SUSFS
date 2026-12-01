@@ -1,6 +1,9 @@
 name: Build custom KernelSU Next manager
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/custom-manager.yml
 permissions:
   contents: read
 jobs:
