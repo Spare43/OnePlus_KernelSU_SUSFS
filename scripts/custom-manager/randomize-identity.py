@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Randomize manager class names and its Android launcher label."""
+import re
 import secrets
 import shutil
 import string
@@ -35,6 +36,23 @@ for old, new in names.items():
     if len(files) != 1:
         raise SystemExit(f"Expected one source file for {old}, found {len(files)}")
     files[0].rename(files[0].with_name(new + files[0].suffix))
+
+brand = re.compile(r"\b(?:kernel[\s_-]*su(?:[\s_-]*next)?|ksun|ksu)\b", re.IGNORECASE)
+urls = re.compile(r"https?://[^\s<>\"']+")
+strings = re.compile(r"(<string\b[^>]*>)(.*?)(</string>)", re.DOTALL)
+for path in (app / "src/main/res").glob("values*/strings.xml"):
+    data = path.read_text(encoding="utf-8")
+    def replace_string(match):
+        value = match.group(2)
+        pieces = urls.split(value)
+        links = urls.findall(value)
+        result = brand.sub(label, pieces[0])
+        for link, piece in zip(links, pieces[1:]):
+            result += link + brand.sub(label, piece)
+        return match.group(1) + result + match.group(3)
+    updated = strings.sub(replace_string, data)
+    if updated != data:
+        path.write_text(updated, encoding="utf-8")
 
 manifest = (app / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 icon = app / "src/main/res/drawable/custom_launcher.xml"
